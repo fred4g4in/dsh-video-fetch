@@ -1,0 +1,24 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# runtime output
+downloads/
+*.mp4
+*.part
+*.log
+
+# editor / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# local secrets or state from testing
+settings.json

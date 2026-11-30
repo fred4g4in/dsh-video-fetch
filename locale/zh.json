@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "视频下载",
+    "description": "在左侧边栏加一个「视频下载」页：粘链接、点下载，最高画质直接落盘。抖音分享链无需登录——用无头浏览器读出全部码率档位，下无水印流，按「分辨率优先、同分辨率取最高码率」挑档；B站、YouTube、TikTok、快手、小红书、微博、X、Instagram、Vimeo 以及 yt-dlp 支持的其它站点都交给 yt-dlp。页面上有平台识别标签、质量上限（best/2160/1440/1080/720/540/audio）、带取消的实时进度；「保存到」既能手改路径也能用系统文件夹选择框，选择会记住；完成后显示分辨率/编码/码率/时长并提供「打开位置」「复制路径」。同一个操作也是 agent 工具 video_download，让 agent 下载链接的效果完全一致。依赖：装了 yt-dlp 的 Python；合并音视频和读取真实规格需要 ffmpeg；抖音还需要 Playwright 或本机 Edge/Chrome；需要登录的站点用 cookies 配置（chrome/edge/firefox）。"
+  }
+}

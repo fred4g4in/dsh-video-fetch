@@ -1,0 +1,43 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.2.1] — 2026-11-30
+
+### Fixed
+
+- The folder chooser called `ctx.directoryPicker.pick()`, which does not exist: the service exposes `capability()`, and the interaction methods live on the returned `native` or `browse` branch. Native hosts now open the OS chooser again.
+- Folder chooser failures surface in the page instead of being swallowed.
+
+### Added
+
+- In-app folder browser (`list-dir` / `mkdir` bridge routes) for hosts that mount the `browse` picker backend, so remote or headless deployments still have a working chooser.
+- `info.picker` reports the mounted backend kind (`native` / `browse` / `false`).
+
+## [1.2.0] — 2026-11-30
+
+### Fixed
+
+- "Show in folder" did nothing on Windows. Explorer wants `/select,` and a `file://` target as two argv entries, with `,` and `=` percent-encoded; the previous single-argument form was silently ignored.
+
+### Added
+
+- Editable save location in the sidebar page, with a folder chooser, persisted to `$DSH_HOME/dsh-video-fetch/settings.json` and taking precedence over the `outputDir` setting.
+- `POST /api/video-fetch/dir` and `POST /api/video-fetch/pick-dir`.
+
+## [1.1.0] — 2026-11-30
+
+### Added
+
+- Sidebar page: platform chip, quality ceiling, live progress with cancel, per-file specs, Show in folder, Copy path, job history.
+- Same-origin HTTP bridge under `/api/video-fetch` so the page and the agent tool share one operation.
+- `main` panel and `sidebar.panellist` registrations; zh/en dictionaries.
+
+## [1.0.0] — 2026-11-30
+
+### Added
+
+- `video_download` agent tool.
+- Douyin engine: headless-browser capture of `aweme/detail`, gear selection by resolution then bitrate, watermark-free `play_addr` download.
+- yt-dlp engine for every other platform, with quality caps and mp3 extraction.
+- Measured specs via `ffprobe` and per-result notes.

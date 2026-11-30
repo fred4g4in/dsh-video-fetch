@@ -1,0 +1,21 @@
+# dsh-video-fetch — 粘一条链接，拿最高画质文件
+#
+# 抖音（douyin.com / iesdouyin.com / v.douyin.com 短链）走内置解析：
+# 无头浏览器抓 aweme/detail，按「分辨率优先、同分辨率取最高码率」挑档，
+# 直接下载无水印 play_addr；其余平台交给 yt-dlp。
+#
+# 可改的运行参数（都是可选的，删掉就用默认）：
+#   pythonPath: ''            # 指定 python.exe 绝对路径；留空自动探测 python / py -3 / python3
+#   outputDir: ''             # 默认保存目录；留空 = 当前工作区下的 downloads
+#   cookies: ''               # yt-dlp 的 --cookies-from-browser，可填 chrome / edge / firefox / brave
+#   timeoutMinutes: 20        # 单次下载超时
+#   defaultQuality: best      # best / 2160 / 1440 / 1080 / 720 / 540 / audio
+- insert:
+    - id: video-fetch
+      name: dsh-video-fetch
+      config:
+        pythonPath: ''
+        outputDir: ''
+        cookies: ''
+        timeoutMinutes: 20
+        defaultQuality: best

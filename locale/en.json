@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Video fetch",
+    "description": "Adds a Video fetch page to the left sidebar: paste a link, press Download, and the best-quality file is saved. Douyin share links are resolved without login (headless browser reads every bitrate gear and downloads the watermark-free stream at the highest resolution, then the highest bitrate); Bilibili, YouTube, TikTok, Kuaishou, Xiaohongshu, Weibo, X, Instagram, Vimeo and anything else yt-dlp knows go through yt-dlp. The page shows a detected-platform chip, a quality ceiling (best/2160/1440/1080/720/540/audio), live progress with cancel, and per-file specs with Show in folder and Copy path once a job finishes. The Saved to row accepts a typed folder or the system folder chooser and remembers the choice; the default is the workspace's downloads directory. The same operation is also the video_download agent tool, so asking the agent to fetch a link behaves identically. Needs Python with yt-dlp, ffmpeg for merged formats and measured specs, and for Douyin Playwright or an installed Edge/Chrome; sites behind a login need the cookies setting (chrome/edge/firefox)."
+  }
+}
