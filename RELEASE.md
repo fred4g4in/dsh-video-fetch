@@ -1,6 +1,8 @@
 # Publish checklist
 
-Everything in this repository is ready to push; three things still belong to you: the GitHub owner name, the git author identity, and the push itself.
+Published at <https://github.com/fred4g4in/dsh-video-fetch> (branch `main`, release `v1.2.1`). Keep this file for the next release, or for a fork under a different account.
+
+Everything in this repository is ready to push; three things still belong to you on a first publish: the GitHub owner name, the git author identity, and the push itself.
 
 ## 1. Point the links at your account
 
