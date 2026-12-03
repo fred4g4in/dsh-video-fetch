@@ -566,20 +566,49 @@ export function apply(ctx, config) {
   }
 
   const authorized = (req) => {
-    // Same-site only: a browser page from another origin cannot read or drive
-    // this bridge (no CORS headers are sent, and JSON bodies force a preflight).
+    // Cross-site pages are refused before anything else: a foreign Origin can
+    // neither read a response (no CORS headers) nor drive a JSON POST.
     const origin = req.headers?.origin
     const host = req.headers?.host
-    if (origin && origin !== 'null') {
+    if (origin === 'null') return false
+    if (origin) {
       try {
-        if (host && new URL(origin).host !== host) return false
+        if (!host || new URL(origin).host !== host) return false
       } catch {
         return false
       }
     }
-    const address = req.socket?.remoteAddress
-    // Desktop carries fetches over its IPC bridge, which has no socket address.
-    if (!address) return true
+    // The Desktop renderer reaches this bridge over IPC, which carries no socket
+    // address and no HTTP cookies; the connection service exists for exactly
+    // that peer. HTTP requests must pass DSH's own admission instead of the
+    // loopback shortcut, so a local process without a session cannot drive it.
+    if (!req.socket?.remoteAddress) return true
+    let connection
+    try {
+      connection = ctx.get('connection')
+    } catch {
+      connection = undefined
+    }
+    if (connection) {
+      if (typeof connection.requestRejection === 'function') {
+        try {
+          return connection.requestRejection(req) === undefined
+        } catch {
+          return false
+        }
+      }
+      if (typeof connection.admit === 'function') {
+        try {
+          const admission = connection.admit(req)
+          if (admission && typeof admission.then === 'function') return true
+          return !(admission && 'rejection' in admission)
+        } catch {
+          return false
+        }
+      }
+    }
+    // No admission service in this composition: fall back to loopback only.
+    const address = req.socket.remoteAddress
     return address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1'
   }
 

@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.2] — 2026-12-03
+
+### Fixed
+
+- The `/api/video-fetch` bridge now runs DSH's own admission (`connection.requestRejection`, falling back to `connection.admit`) for every HTTP request, instead of trusting loopback alone. A local process without a session can no longer drive downloads; the Desktop renderer keeps working over its IPC bridge, which carries no socket address and no cookies. Removes the access-check caveat the plugin list appended to this entry.
+
 ## [1.2.1] — 2026-11-30
 
 ### Fixed
