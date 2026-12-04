@@ -112,6 +112,14 @@ const PARAMETERS = {
 
 const LINK_PATTERN = /^https?:\/\//i
 
+/** Share messages wrap the link in prose; the client and the agent both send them as-is. */
+function extractLink(raw) {
+  const text = typeof raw === 'string' ? raw : ''
+  const found = text.match(/https?:\/\/[!-~]+/i)
+  if (!found) return ''
+  return found[0].replace(/[)\]}"'>,.;:!?]+$/, '')
+}
+
 function humanSize(bytes) {
   if (!bytes || !Number.isFinite(bytes)) return '-'
   const mb = bytes / 1048576
@@ -414,10 +422,10 @@ export function apply(ctx, config) {
    *   onEvent?: (event: {progress?: number, stage?: string}) => void}} request
    */
   async function runDownload(request) {
-    const url = typeof request.url === 'string' ? request.url.trim() : ''
+    const url = extractLink(request.url)
     if (!LINK_PATTERN.test(url)) {
       return { ...EMPTY_RESULT, error: 'url must be an http(s) link',
-        hint: '例如 https://v.douyin.com/xxxx/' }
+        hint: '直接整段粘贴抖音分享文字也行，会自动取出里面的链接' }
     }
     const quality = QUALITIES.includes(request.quality) ? request.quality : settings.defaultQuality
     if (!QUALITIES.includes(quality)) {
@@ -824,3 +832,5 @@ export function apply(ctx, config) {
     }, 'video-fetch: directory picker routes')
   })
 }
+
+export { extractLink }

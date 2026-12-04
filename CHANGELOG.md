@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.3] — 2026-12-04
+
+### Fixed
+
+- Pasting a Douyin share message (a whole sentence with the link inside) was rejected as "not an http(s) link". The page now pulls the URL out of the text on paste, on submit, and in the `video_download` tool, so the raw copy-button output works as-is. Trailing Chinese punctuation and text glued to the link are trimmed.
+
 ## [1.2.2] — 2026-12-03
 
 ### Fixed

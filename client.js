@@ -17,7 +17,7 @@ window.__ModuleLoader__.load({
       panel: '视频下载',
       title: '视频下载',
       subtitle: '粘贴链接，自动识别平台并取最高画质存档。',
-      placeholder: '粘贴视频链接，例如 https://v.douyin.com/xxxx/ 或 B站 / YouTube 链接',
+      placeholder: '直接粘贴抖音分享文字或链接都行，会自动取出里面的链接',
       download: '下载',
       downloading: '提交中…',
       quality: '画质',
@@ -59,7 +59,7 @@ window.__ModuleLoader__.load({
       platformX: 'X',
       platformGeneric: '其它站点',
       pythonMissing: '未找到可用的 Python 解释器：在「插件」页把 pythonPath 指向 python.exe。',
-      badLink: '请输入 http(s) 链接。',
+      badLink: '没找到 http(s) 链接：整段分享文字也可以直接粘贴。',
       queued: '排队中',
     }
 
@@ -67,7 +67,7 @@ window.__ModuleLoader__.load({
       panel: 'Video fetch',
       title: 'Video fetch',
       subtitle: 'Paste a link; the platform is detected and the best quality is saved.',
-      placeholder: 'Paste a video link, e.g. https://v.douyin.com/xxxx/ or a Bilibili / YouTube URL',
+      placeholder: 'Paste a share message or a link; the URL inside is picked out automatically',
       download: 'Download',
       downloading: 'Starting…',
       quality: 'Quality',
@@ -109,7 +109,7 @@ window.__ModuleLoader__.load({
       platformX: 'X',
       platformGeneric: 'Other site',
       pythonMissing: 'No usable Python interpreter. Set pythonPath to python.exe in the plugin settings.',
-      badLink: 'Enter an http(s) link.',
+      badLink: 'No http(s) link found - pasting the whole share message works too.',
       queued: 'Queued',
     }
 
@@ -177,6 +177,14 @@ window.__ModuleLoader__.load({
       ['instagram', /instagram\.com/],
       ['x', /(^|\/\/)(x|twitter)\.com/],
     ]
+
+    // A share message is a sentence with the link buried in it; keep only the link.
+    function extractLink(raw) {
+      const text = String(raw || '')
+      const found = text.match(/https?:\/\/[!-~]+/i)
+      if (!found) return ''
+      return found[0].replace(/[)\]}"'>,.;:!?]+$/, '')
+    }
 
     function detectPlatform(raw) {
       const text = (raw || '').toLowerCase()
@@ -413,9 +421,9 @@ window.__ModuleLoader__.load({
       }, [runningCount > 0, refresh])
 
       const submit = useCallback(async () => {
-        const value = url.trim()
+        const value = extractLink(url)
         if (busy) return
-        if (!/^https?:\/\//i.test(value)) {
+        if (!value) {
           setNotice(t('badLink'))
           return
         }
@@ -470,7 +478,7 @@ window.__ModuleLoader__.load({
         setNotice('')
       }, [dir, t])
 
-      const platform = detectPlatform(url)
+      const platform = detectPlatform(extractLink(url) || url)
       const qualityOptions = [
         ['best', t('qBest')], ['2160', t('q2160')], ['1440', t('q1440')],
         ['1080', t('q1080')], ['720', t('q720')], ['540', t('q540')], ['audio', t('qAudio')],
@@ -489,6 +497,15 @@ window.__ModuleLoader__.load({
             value: url,
             spellCheck: false,
             onChange: (event) => { setUrl(event.target.value); setNotice('') },
+            onPaste: (event) => {
+              const pasted = event.clipboardData?.getData('text') ?? ''
+              const link = extractLink(pasted)
+              if (!link) return
+              // Douyin's copy button yields a whole sentence: keep just the link.
+              event.preventDefault()
+              setUrl(link)
+              setNotice('')
+            },
             onKeyDown: (event) => {
               if (event.key === 'Enter' && !event.shiftKey) {
                 event.preventDefault()
