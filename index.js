@@ -334,31 +334,77 @@ function explorerTarget(windowsPath) {
  * @param {string} target - absolute file path.
  * @returns {Promise<void>} resolves once the launcher accepted the request.
  */
-function revealFile(target) {
+/**
+ * Reveal one file in the OS file manager.
+ *
+ * Explorer must run with a visible window: `windowsHide` maps to
+ * CREATE_NO_WINDOW, and when Explorer serves the request from a fresh process
+ * instead of handing it to the running shell, the folder window is created
+ * hidden and the click looks like it did nothing.
+ * @param {string} target - absolute file path.
+ * @returns {Promise<{code: number|null, method: string}>} how it was launched.
+ */
+async function revealFile(target) {
+  const windows = process.platform === 'win32'
+  const attempts = windows
+    ? [
+      { method: 'select-url', command: 'explorer.exe', args: ['/select,', explorerTarget(target)] },
+      { method: 'select-path', command: 'explorer.exe', args: ['/select,', target] },
+      { method: 'open-folder', command: 'explorer.exe', args: [dirname(target)] },
+    ]
+    : [{
+      method: process.platform === 'darwin' ? 'finder' : 'file-manager',
+      command: process.platform === 'darwin' ? 'open' : 'xdg-open',
+      args: process.platform === 'darwin' ? ['-R', target] : [dirname(target)],
+    }]
+
+  let lastError
+  for (const attempt of attempts) {
+    try {
+      const result = await launchVisible(attempt)
+      // Explorer reports 1 after delegating to the running shell; 0 and a
+      // still-open window (no code yet) are equally fine.
+      if (result.code === null || result.code === 0 || result.code === 1) return result
+      lastError = new Error(`${attempt.method} exited with ${result.code}`)
+    } catch (error) {
+      lastError = error
+    }
+  }
+  throw lastError ?? new Error('no file manager accepted the request')
+}
+
+/**
+ * Start one launcher without a hidden window and resolve on its exit.
+ * @param {{method: string, command: string, args: string[]}} attempt
+ * @returns {Promise<{code: number|null, method: string}>}
+ */
+function launchVisible(attempt) {
   return new Promise((resolve, reject) => {
-    const args = process.platform === 'win32'
-      ? ['/select,', explorerTarget(target)]
-      : process.platform === 'darwin' ? ['-R', target] : [dirname(target)]
-    const command = process.platform === 'win32'
-      ? 'explorer.exe'
-      : process.platform === 'darwin' ? 'open' : 'xdg-open'
     let child
     try {
-      child = spawn(command, args, { windowsHide: true, detached: true, stdio: 'ignore' })
+      child = spawn(attempt.command, attempt.args, {
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: false,
+      })
     } catch (error) {
       reject(error)
       return
     }
-    child.on('error', reject)
-    child.on('spawn', () => {
-      child.unref()
-      resolve()
-    })
-    // Explorer hands the request to the running desktop process and exits 1;
-    // that exit is expected once the spawn itself succeeded.
-    child.on('exit', (code) => {
-      if (code === 0 || code === 1) resolve()
-    })
+    let settled = false
+    const finish = (error, code) => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      if (error) reject(error)
+      else resolve({ code, method: attempt.method })
+    }
+    // Explorer may keep running as the folder window; do not block on it.
+    const timer = setTimeout(() => finish(null, null), 6000)
+    if (typeof timer.unref === 'function') timer.unref()
+    child.on('error', (error) => finish(error))
+    child.on('exit', (code) => finish(null, code))
+    child.on('spawn', () => child.unref())
   })
 }
 
@@ -714,8 +760,8 @@ export function apply(ctx, config) {
             const target = body && typeof body.path === 'string' ? body.path : ''
             if (!target || !existsSync(target)) return writeJson(res, 404, { ok: false, error: 'file not found' })
             try {
-              await revealFile(target)
-              writeJson(res, 200, { ok: true })
+              const outcome = await revealFile(target)
+              writeJson(res, 200, { ok: true, method: outcome.method, code: outcome.code })
             } catch (error) {
               writeJson(res, 500, { ok: false, error: error.message })
             }
@@ -833,4 +879,4 @@ export function apply(ctx, config) {
   })
 }
 
-export { extractLink }
+export { extractLink, revealFile }

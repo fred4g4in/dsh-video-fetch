@@ -1,6 +1,6 @@
 {
   "name": "dsh-video-fetch",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "private": true,
   "description": "Paste a video link in the DSH sidebar and download the best-quality file: Douyin best-bitrate gear plus yt-dlp for every other platform",
   "type": "module",

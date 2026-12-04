@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.4] — 2026-12-04
+
+### Fixed
+
+- "Show in folder" still did nothing on Windows: Explorer was spawned with `windowsHide`, which maps to `CREATE_NO_WINDOW`, so when Explorer served the request from a fresh process the folder window was created hidden. It now launches with a visible window, reports how it was launched (`select-url` / `select-path` / `open-folder`), falls back through those forms, and no longer blocks the response on Explorer staying open.
+
 ## [1.2.3] — 2026-12-04
 
 ### Fixed
