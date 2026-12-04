@@ -74,7 +74,8 @@ python -m pip install -U playwright      # 只有抖音需要；本机有 Edge/C
 | `pythonPath` | `''` | 解释器路径；留空依次探测 `python`、`py -3`、`python3` |
 | `outputDir` | `''` | 默认保存目录；留空用 `<工作区>/downloads` |
 | `cookies` | `''` | yt-dlp 的 `--cookies-from-browser`：`chrome` / `edge` / `firefox` / `brave` |
-| `timeoutMinutes` | `20` | 单次下载超时 |
+| `timeoutMinutes` | `120` | 单次下载总时长上限（`0` 表示不限） |
+| `stallMinutes` | `5` | 多久没有任何进度才判定卡死并终止 |
 | `defaultQuality` | `best` | 调用方没给质量时使用 |
 
 ## HTTP 桥接

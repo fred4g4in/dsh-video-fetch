@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.5] — 2026-12-04
+
+### Changed
+
+- A single wall-clock deadline used to kill big downloads mid-transfer (20 minutes by default). Timeouts are now two budgets: `timeoutMinutes` is a generous total cap (default 120, `0` disables it) and `stallMinutes` (default 5) kills only an engine that produced no progress at all. `yt-dlp` reports through a progress hook and the Douyin engine already reported by byte count, so both engines feed the stall watchdog.
+- Both messages say how long the budget was and which setting raises it.
+
 ## [1.2.4] — 2026-12-04
 
 ### Fixed

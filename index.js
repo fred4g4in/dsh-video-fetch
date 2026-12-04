@@ -20,7 +20,7 @@ export const name = 'video-fetch'
 export const inject = ['tools', 'workingDirectory']
 
 const ROOT = dirname(fileURLToPath(import.meta.url))
-const SCRIPT = join(ROOT, 'py', 'mediadl.py')
+const SCRIPT = process.env.DSH_VIDEO_FETCH_SCRIPT || join(ROOT, 'py', 'mediadl.py')
 const MARK = '__MEDIADL_RESULT__'
 const QUALITIES = ['best', '2160', '1440', '1080', '720', '540', 'audio']
 const ROUTE = '/api/video-fetch'
@@ -31,7 +31,8 @@ const DEFAULTS = {
   pythonPath: '',
   outputDir: '',
   cookies: '',
-  timeoutMinutes: 20,
+  timeoutMinutes: 120,
+  stallMinutes: 5,
   defaultQuality: 'best',
 }
 
@@ -165,7 +166,11 @@ function renderText(value) {
  * @param {AbortSignal} [signal] - caller cancellation.
  * @param {(event: {progress?: number, stage?: string}) => void} [onEvent] - progress reporting.
  */
-function runEngine(python, preArgs, args, timeoutMs, signal, onEvent) {
+function span(ms) {
+  return ms >= 60000 ? `${Math.round(ms / 60000)} minutes` : `${Math.round(ms / 1000)} seconds`
+}
+
+function runEngine(python, preArgs, args, limits, signal, onEvent) {
   return new Promise((resolve, reject) => {
     const child = spawn(python, [...preArgs, '-X', 'utf-8', SCRIPT, ...args], {
       windowsHide: true,
@@ -176,11 +181,14 @@ function runEngine(python, preArgs, args, timeoutMs, signal, onEvent) {
     let stderr = ''
     let pending = ''
     let settled = false
+    let timer = null
+    let watchdog = null
 
     const finish = (error, value) => {
       if (settled) return
       settled = true
-      clearTimeout(timer)
+      if (timer) clearTimeout(timer)
+      if (watchdog) clearInterval(watchdog)
       if (signal) signal.removeEventListener('abort', onAbort)
       if (error) reject(error)
       else resolve(value)
@@ -208,16 +216,38 @@ function runEngine(python, preArgs, args, timeoutMs, signal, onEvent) {
       signal.addEventListener('abort', onAbort, { once: true })
     }
 
-    const timer = setTimeout(() => {
-      killTree()
-      finish(new Error(`download exceeded ${Math.round(timeoutMs / 60000)} minutes`))
-    }, timeoutMs)
-    if (typeof timer.unref === 'function') timer.unref()
+    // A big video is allowed to take hours; what must not happen is a silent
+    // stall. The total cap stays as a backstop, the stall cap watches progress.
+    let lastActivity = Date.now()
+    timer = limits.totalMs > 0
+      ? setTimeout(() => {
+        killTree()
+        finish(new Error(`download exceeded ${span(limits.totalMs)} `
+          + '(raise timeoutMinutes in the plugin config)'))
+      }, limits.totalMs)
+      : null
+    if (timer && typeof timer.unref === 'function') timer.unref()
+
+    watchdog = limits.stallMs > 0
+      ? setInterval(() => {
+        if (settled) return
+        const idle = Date.now() - lastActivity
+        if (idle < limits.stallMs) return
+        killTree()
+        finish(new Error(`no download progress for ${span(limits.stallMs)} `
+          + '(raise stallMinutes in the plugin config if the source is just slow)'))
+      }, Math.max(500, Math.min(15000, Math.floor((limits.stallMs || 60000) / 4))))
+      : null
+    if (watchdog && typeof watchdog.unref === 'function') watchdog.unref()
 
     child.stdout.setEncoding('utf8')
     child.stderr.setEncoding('utf8')
-    child.stdout.on('data', (chunk) => { stdout = (stdout + chunk).slice(-262144) })
+    child.stdout.on('data', (chunk) => {
+      lastActivity = Date.now()
+      stdout = (stdout + chunk).slice(-262144)
+    })
     child.stderr.on('data', (chunk) => {
+      lastActivity = Date.now()
       stderr = (stderr + chunk).slice(-32768)
       if (!onEvent) return
       pending += chunk
@@ -410,7 +440,10 @@ function launchVisible(attempt) {
 
 export function apply(ctx, config) {
   const settings = { ...DEFAULTS, ...(config && typeof config === 'object' ? config : {}) }
-  const timeoutMs = Number(settings.timeoutMinutes) > 0 ? Number(settings.timeoutMinutes) * 60000 : 20 * 60000
+  const timeoutMs = Number(settings.timeoutMinutes) > 0 ? Number(settings.timeoutMinutes) * 60000 : 0
+  const stallMs = Number(settings.stallMinutes) > 0
+    ? Number(settings.stallMinutes) * 60000
+    : 5 * 60000
   let pythonPromise
 
   // The folder picked in the sidebar page outlives the process. It is plugin
@@ -500,8 +533,8 @@ export function apply(ctx, config) {
 
     let payload
     try {
-      payload = await runEngine(python.command, python.preArgs, scriptArgs, timeoutMs,
-        request.signal, request.onEvent)
+      payload = await runEngine(python.command, python.preArgs, scriptArgs,
+        { totalMs: timeoutMs, stallMs }, request.signal, request.onEvent)
     } catch (error) {
       return { ...EMPTY_RESULT, error: error.message, hint: '确认网络可达目标站点，或调大 timeoutMinutes' }
     }
@@ -879,4 +912,4 @@ export function apply(ctx, config) {
   })
 }
 
-export { extractLink, revealFile }
+export { extractLink, revealFile, runEngine }

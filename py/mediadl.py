@@ -296,6 +296,33 @@ def format_for(quality: str) -> str:
             f"bv*[height<={cap}]+ba/wv*[height<={cap}]+ba/b")
 
 
+def make_progress_hook():
+    """Report roughly every 2% so the host can tell a slow download from a stuck one."""
+    state = {"percent": -2, "bytes": 0}
+
+    def hook(data: dict) -> None:
+        status = data.get("status")
+        if status == "finished":
+            log("progress 100")
+            return
+        if status != "downloading":
+            return
+        total = data.get("total_bytes") or data.get("total_bytes_estimate") or 0
+        got = data.get("downloaded_bytes") or 0
+        if total:
+            percent = int(got * 100 / total)
+            if percent >= state["percent"] + 2:
+                state["percent"] = percent - percent % 2
+                log(f"progress {min(percent, 99)}")
+            return
+        # No total (live/fragmented): report every 32 MiB instead.
+        if got - state["bytes"] >= 32 * 1024 * 1024:
+            state["bytes"] = got
+            log(f"downloaded {got // (1024 * 1024)} MiB")
+
+    return hook
+
+
 def run_ytdlp(url: str, outdir: str, quality: str, cookies: str) -> dict:
     try:
         import yt_dlp  # noqa: PLC0415 - optional runtime dependency
@@ -319,6 +346,7 @@ def run_ytdlp(url: str, outdir: str, quality: str, cookies: str) -> dict:
         "overwrites": False,
         "restrictfilenames": False,
         "windowsfilenames": True,
+        "progress_hooks": [make_progress_hook()],
     }
     if cookies:
         options["cookiesfrombrowser"] = (cookies,)

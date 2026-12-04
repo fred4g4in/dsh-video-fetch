@@ -74,7 +74,8 @@ Plugin row config (`cordis.patch.yml`):
 | `pythonPath` | `''` | interpreter path; empty probes `python`, `py -3`, `python3` |
 | `outputDir` | `''` | default save folder; empty uses `<workspace>/downloads` |
 | `cookies` | `''` | yt-dlp `--cookies-from-browser`: `chrome` / `edge` / `firefox` / `brave` |
-| `timeoutMinutes` | `20` | per-download deadline |
+| `timeoutMinutes` | `120` | total deadline per download (`0` disables it) |
+| `stallMinutes` | `5` | kill the engine only after this long with no progress at all |
 | `defaultQuality` | `best` | used when a caller passes no quality |
 
 ## Host bridge
